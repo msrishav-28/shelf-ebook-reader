@@ -8,18 +8,19 @@ Living map: `/AGENTS.md`.
 
 ## URLs that exist
 
-| File                 | URL               | Screen                                                            |
-| -------------------- | ----------------- | ----------------------------------------------------------------- |
-| `__root.tsx`         | (shell)           | HTML document, QueryClient, 404, error UI                         |
-| `index.tsx`          | `/`               | Library                                                           |
-| `updates.tsx`        | `/updates`        | Updates                                                           |
-| `history.tsx`        | `/history`        | History                                                           |
-| `browse.tsx`         | `/browse`         | Browse (Sources / Connectors / Move are **tabs**, not extra URLs) |
-| `more.tsx`           | `/more`           | More                                                              |
-| `settings.tsx`       | `/settings`       | Settings groups                                                   |
-| `upcoming.tsx`       | `/upcoming`       | Calendar                                                          |
-| `series.$workId.tsx` | `/series/$workId` | Series                                                            |
-| `reader.$workId.tsx` | `/reader/$workId` | Reader (no tab bar)                                               |
+| File                 | URL               | Screen                                                                 |
+| -------------------- | ----------------- | ---------------------------------------------------------------------- |
+| `__root.tsx`         | (shell)           | HTML document, QueryClient, service worker registration, 404, error UI |
+| `index.tsx`          | `/`               | Library                                                                |
+| `updates.tsx`        | `/updates`        | Updates                                                                |
+| `history.tsx`        | `/history`        | History                                                                |
+| `browse.tsx`         | `/browse`         | Browse (Sources / Connectors / Move are **tabs**, not extra URLs)      |
+| `more.tsx`           | `/more`           | More                                                                   |
+| `settings.tsx`       | `/settings`       | Settings and Backup/Restore                                            |
+| `upcoming.tsx`       | `/upcoming`       | Calendar                                                               |
+| `circle.tsx`         | `/circle`         | Private Circle profile, invites, and member management                 |
+| `series.$workId.tsx` | `/series/$workId` | Series details, chapters, and Circle sharing                           |
+| `reader.$workId.tsx` | `/reader/$workId` | Reader with annotations and media notes (hides tab bar)                |
 
 Dynamic params use a bare `$` (`$workId`), never `{workId}`.
 Unknown work ids throw `notFound()`.
@@ -28,4 +29,4 @@ Unknown work ids throw `notFound()`.
 
 ## Do not assume these kickoff paths
 
-`/library`, `/browse/connectors`, `/browse/move`, `/work/$workId`, `/read/$renditionId` are charter names, not this tree.
+`/library`, `/browse/connectors`, `/browse/move`, `/work/$workId`, `/read/$renditionId` are historical kickoff names, not this tree.

@@ -17,7 +17,6 @@ Start every session here. Then open **one** charter file. Pack index: `suvadi-de
 | What exists in the code today  | this file                                                               |
 | Unfinished work / resume       | `TRACKER.md`                                                            |
 | How to work phase by phase     | `AGENT_HANDOFF.md`                                                      |
-| Current phase plan             | `PHASE_0.md`                                                            |
 | Clone / run / legal line       | `README.md`                                                             |
 | What we are allowed to build   | `suvadi-dev-pack/suvadi-docs/01_PRODUCT_BRIEF.md`                       |
 | What a screen should look like | `suvadi-dev-pack/SHELF_UI_SPEC.md`                                      |
@@ -34,18 +33,15 @@ Do not treat kickoff paths (`/library`, `/work/$workId`, `/read/$renditionId`) a
 
 ## 1. What this product is
 
-Working UI name: **Shelf**.
-Charter product name: **Suvadi** (சுவடி). Former working title in older sheets: Shelf.
+Product name: **Shelf** (all user-facing branding standardized on Shelf per 2026-12-01 client decision; historical charter pack `suvadi-dev-pack/` used the former name Suvadi).
 
-Shelf/Suvadi is a private reader for **the user’s own** comics, ebooks, and PDFs. The chrome copies Mihon’s five-tab muscle memory (Library, Updates, History, Browse, More). Browse means **local files and user-configured servers** (Komga, Kavita, OPDS later) — not manga websites.
+Shelf is a private reader for **the user’s own** comics, ebooks, and PDFs. The chrome copies Mihon’s five-tab muscle memory (Library, Updates, History, Browse, More). Browse means **local files and user-configured servers** (Komga, Kavita, OPDS) — not manga websites.
 
-The site does not host publications. Book bytes must never transit a Suvadi-operated origin. There is no source catalog, no open sign-up, no Mihon/Tachiyomi name or み glyph.
+The site does not host publications. Book bytes must never transit a Shelf-operated origin. There is no source catalog, no open sign-up, no Mihon/Tachiyomi name or み glyph.
 
 Legal line (must stay in About and README):
 
-> Suvadi is a reader for files and servers you configure. We do not host publications. You are responsible for the copies you add.
-
-The UI currently still says **Shelf**. Do not silently rename the wordmark. A rename is a product decision.
+> Shelf is a reader for files and servers you configure. We do not host publications. You are responsible for the copies you add.
 
 ---
 
@@ -78,19 +74,22 @@ There is **no public source catalog** and **no publication proxying**.
 | Language        | TypeScript, `strict` in `tsconfig.json`                                                                    |
 | Package manager | **Bun** (`bun.lock`, `bunfig.toml`). Charter freeze says pnpm — do not switch without a decision-log line. |
 | App framework   | **TanStack Start** (`@tanstack/react-start` 1.168.x) + **TanStack Router** 1.170.x                         |
-| Server cache    | TanStack Query (provider in `__root.tsx`; no queries yet)                                                  |
+| Server cache    | TanStack Query (provider in `__root.tsx`)                                                                  |
 | UI              | React 19                                                                                                   |
 | Style           | Tailwind CSS v4 (`src/styles.css`), dark-first tokens from `SHELF_UI_SPEC.md`                              |
 | Components      | shadcn/ui “new-york” copies under `src/components/ui/`                                                     |
 | Icons           | lucide-react                                                                                               |
 | Bundler         | Vite 8                                                                                                     |
 | Deploy adapter  | Nitro 3 (vite plugin in `vite.config.ts`)                                                                  |
-| Persistence     | Dexie 4.x (`dexie` IndexedDB schema v1)                                                                    |
-| Reader engines  | `pdfjs-dist` 4.x (PDF worker), `foliate-js` 1.0.1 (EPUB), `@zip.js/zip.js` 2.7.x (CBZ)                     |
+| Persistence     | Dexie 4.4.x (`dexie` IndexedDB schema v4) + OPFS (`shelf-media`), `zod` 3.24.x validation                  |
+| Sync store      | `FileSyncStore` (`.data/shelf-sync.json`) for `/v1/*` Circle sync                                          |
+| Reader engines  | `pdfjs-dist` 5.x (PDF worker), `foliate-js` 1.0.1 (EPUB), `@zip.js/zip.js` 2.14.x (CBZ)                    |
+| PWA             | `public/manifest.webmanifest` + app-shell `public/sw.js`                                                   |
+| Tests           | `bun:test` + `fake-indexeddb` 6.2.x (`tests/`)                                                             |
 | Lint / format   | ESLint 9 + Prettier                                                                                        |
 | Path alias      | `@/*` → `./src/*`                                                                                          |
 
-**Not installed**, per charter phase freeze: pnpm (Bun pinned), Zustand (Dexie is active store), vite-plugin-pwa (manifest-only gap in Phase 0), Vitest, Playwright, Temporal.
+**Not installed**, per charter phase freeze: pnpm (Bun pinned), Zustand (Dexie is active store), vite-plugin-pwa (custom `public/sw.js` app-shell worker used instead), Vitest, Playwright, Temporal.
 
 **Do not add Next.js, SvelteKit, Axios, JSZip, or a content proxy.** Those are rejected in the charter.
 
@@ -103,9 +102,8 @@ There is **no public source catalog** and **no publication proxying**.
 ```
 shelf-ebook-reader-main/
   AGENTS.md                 ← this file (living)
-  README.md                 ← human start + legal line
-  TRACKER.md                ← unfinished work / phase gate checklist
-  PHASE_0.md                ← Phase 0 specification & sign-off
+  README.md                 ← human start, stack badges, features, legal line
+  TRACKER.md                ← phase completion and verification status
   package.json
   bun.lock
   bunfig.toml
@@ -113,32 +111,31 @@ shelf-ebook-reader-main/
   tsconfig.json
   eslint.config.js
   components.json           ← shadcn config; CSS at src/styles.css
-  public/                   ← favicon.ico, robots.txt, manifest.webmanifest
+  public/                   ← favicon.ico, robots.txt, manifest.webmanifest, sw.js
     fixtures/               ← public domain sample publications (sample.pdf, sample.epub, sample.cbz)
   scripts/
     generate-fixtures.ts    ← script to regenerate public domain test fixtures
   src/
     router.tsx              ← getRouter(); QueryClient in router context
     start.ts                ← CSRF middleware for server functions + SSR error page
-    server.ts               ← optional server entry; turns swallowed h3 500 JSON into HTML
+    server.ts               ← server entry; mounts /v1/* Circle sync + TanStack Start SSR
     routeTree.gen.ts        ← generated; never edit
     styles.css              ← Tailwind + design tokens
-    domain/                 ← Work, Rendition, Location, Locator types & format detection
-    db/                     ← Dexie schema v1, repositories, location debounce (500ms)
+    domain/                 ← Work, Rendition, Location, Locator, Annotation, Connector types
+    db/                     <- Dexie v4 schema, repos, history, settings, backup, media, circle
+    connectors/             ← Pure client connectors for Komga, Kavita, and OPDS
     readers/
-      pdf/                  ← pdf.js viewer engine with canvas rendering and page caching
-      epub/                 ← foliate-js integration via foliate-view custom element
-      images/               ← @zip.js/zip.js comic archive extractor and viewer
-    lib/
-      shelf-data.ts         ← browse source definitions (fake catalog titles stripped)
-      utils.ts              ← cn()
-      error-capture.ts      ← last-error capture for SSR
-      error-page.ts         ← HTML 500 page
-    components/shelf/       ← product chrome (AppShell, CoverCard, LibraryFilterSheet, etc.)
+      pdf/                  ← pdf.js viewer engine with text layer & highlight overlays
+      epub/                 ← foliate-js integration with CFI selection & highlights
+      images/               ← CBZ, Komga, Kavita viewers + shared comic region overlay
+    sync/                   ← Fail-closed /v1/* Circle sync handler, FileSyncStore, client
+    lib/                    ← media-processing, open-publication, pick-local-file, shelf-data, error helpers
+    components/shelf/       ← product chrome (AppShell, CoverCard, LibraryFilterSheet, AnnotationMediaPreview)
     components/ui/          ← shadcn primitives
-    hooks/use-mobile.tsx    ← unused by product screens
+    hooks/                  ← use-library.ts, use-mobile.tsx
     routes/                 ← file routes
-  suvadi-dev-pack/          ← product charter (not the live tree)
+  tests/                    ← bun:test unit and integration suites
+  suvadi-dev-pack/          ← archived product charter
 ```
 
 ---
@@ -197,38 +194,34 @@ Everything else under `src/components/ui/` is unused kit. Do not delete it in dr
 
 ## 7. Data and state
 
-Dexie schema v1 (`src/db/schema.ts`, database name `suvadi`):
+Dexie schema v4 (`src/db/database.ts`, database name `suvadi-shelf`, preserved for existing browser data compatibility):
 
-- `works`: id, title, authors, coverPath, createdAt, updatedAt
-- `renditions`: id, workId, kind, source, format, filename, sizeBytes, createdAt
-- `locations`: id, renditionId, kind, locator, progressPct, updatedAt
-- `fileBlobs`: id, blob, mimeType
+- `works`: id, sortTitle, updatedAt, createdAt
+- `renditions`: id, workId, kind (`local_pdf`, `local_epub`, `local_cbz`, `local_images`, `komga_series`, `kavita_series`, `opds_entry`)
+- `locations`: `[renditionId+userId]`, renditionId, updatedAt (500 ms debounced via `scheduleLocationSave` in `src/db/repos.ts`)
+- `fileBlobs`: id, blob, fileName, mime
+- `meta`: key (`deviceId`, `appSettings`, `libraryView`, non-secret `circleSession`)
+- `history`: id, userId, workId, renditionId, at (`src/db/history.ts`, skipped in Incognito)
+- `connectors`: id, type, baseUrl, label (`src/db/connectors.ts`)
+- `secrets`: id, value (API keys and Circle bearer tokens — never in URLs, logs, or default `shelf-backup.json`)
+- `shelves`: id, name, hidden
+- `annotations`: id, workId, renditionId, userId, createdAt, deletedAt (`src/db/annotations.ts`)
+- `mediaAssets`: id, kind, localPath (`src/db/media.ts`, backed by OPFS `shelf-media/*` with `fileBlobs` fallback)
 
-Location updates (`src/db/locations.ts`) are debounced to 500ms to avoid IndexedDB thrash during rapid page turns or text scrolling.
-
-`src/lib/shelf-data.ts` exports:
-
-- `sources`, `connectors`, `moveSources` (browse navigation definitions)
-- In-memory fake publication catalog was stripped in Phase 0.
-
-History and More settings toggles remain in React state until Phase 1 wires them to Dexie tables.
-
-When persistence is added: follow `suvadi-dev-pack/suvadi-docs/03_DATA_MODEL.md`. Do not invent a second model. API keys go in a secrets store, never in the URL after paste, never in default backup, never in logs.
+`src/lib/shelf-data.ts` exports browse navigation definitions (`sources`, `connectors`, `updates`).
 
 ---
 
 ## 8. Server files (keep; not editor leftovers)
 
-TanStack Start SSR is real in this repo even though the product is meant to stay a static PWA later.
+TanStack Start SSR is real in this repo alongside the `/v1/*` Circle sync API:
 
-- `src/start.ts` — `createStart` with error middleware (HTML 500) and **CSRF middleware for server functions**. If you delete `src/start.ts`, CSRF is no longer automatic; you must put it back.
-- `src/server.ts` — wraps `@tanstack/react-start/server-entry`. If h3 swallows a throw into `{"unhandled":true,"message":"HTTPError"}`, it logs the captured error and returns `renderErrorPage()`.
-- `src/lib/error-capture.ts` — records the last error (including via `console.error`) so `server.ts` can recover a stack. Do not remove it while `server.ts` depends on it.
-- `src/lib/error-page.ts` — static HTML for catastrophic SSR failure.
+- `src/start.ts` — `createStart` with error middleware (HTML 500) and **CSRF middleware for server functions**.
+- `src/server.ts` — handles `/v1/*` Circle sync requests via `handleSyncRequest()` (`src/sync/handler.ts`) and delegates all other requests to `@tanstack/react-start/server-entry`.
+- `src/sync/store.ts` — `FileSyncStore` persists Circle state atomically to `.data/shelf-sync.json` (or `SHELF_SYNC_DB_PATH`).
+- `src/lib/error-capture.ts` and `src/lib/error-page.ts` — SSR error recovery and HTML 500 page.
 
-There are **no server functions and no server routes** yet. Do not add an upload endpoint for EPUB/PDF/CBZ. Do not proxy publication bytes.
-
-Client env, when needed: `VITE_APP_NAME`, `VITE_SYNC_URL` (empty until Phase 3). No Komga secrets in env.
+Do **not** add an upload endpoint for EPUB/PDF/CBZ. Do not proxy publication bytes. `/v1/assets` accepts `audio/*` and `image/*` note attachments only.
 
 ---
 
@@ -272,14 +265,14 @@ Root `01_PRODUCT_BRIEF.md` and `05_ENGINEERING_KICKOFF.md` are **pointers** to t
 
 ## 11. Intended build order (from charter) vs now
 
-| Phase | Charter                                                | Now                                     |
-| ----- | ------------------------------------------------------ | --------------------------------------- |
-| 0     | Five-tab PWA + real PDF/EPUB/CBZ + Dexie location      | **Completed & signed off** (2026-09-17) |
-| 1     | Library persistence, History, More, Komga, backup JSON | Next slice (planning)                   |
-| 1b    | Solo highlight + text note                             | Not started                             |
-| 2     | Voice/image notes, OPFS                                | Not started                             |
-| 3     | Invites, sync box                                      | Contract only (`04_SYNC_API.md`)        |
-| 4     | Kavita, OPDS, Upcoming metadata, Move identity         | Upcoming calendar chrome only           |
+| Phase | Charter                                                | Now                                                                |
+| ----- | ------------------------------------------------------ | ------------------------------------------------------------------ |
+| 0     | Five-tab PWA + real PDF/EPUB/CBZ + Dexie location      | **Implemented & verified** (plus app-shell `public/sw.js`)         |
+| 1     | Library persistence, History, More, Komga, backup JSON | **Implemented & verified**                                         |
+| 1b    | Solo highlight + text note                             | **Implemented & verified**                                         |
+| 2     | Voice/image notes, OPFS                                | **Implemented & verified**                                         |
+| 3     | Invites, sync box                                      | **Implemented & verified** (`/v1/*` + `FileSyncStore` + `/circle`) |
+| 4     | Kavita, OPDS, Upcoming metadata, Move identity         | **Implemented & verified**                                         |
 
 Module rule from kickoff, when those folders exist:
 
@@ -329,4 +322,6 @@ Click-path: open the dev URL → Library covers → a cover → Resume → tap c
 | 2026-08-25 | Charter: web PWA, React+Vite+TS, Komga first, no shadow-library connectors (see developer sheet)                                                                                                                  |
 | 2026-09-08 | Charter pack renamed product to Suvadi; UI still Shelf                                                                                                                                                            |
 | 2026-09-12 | Removed Lovable editor coupling. Vite uses public TanStack Start + Nitro + Tailwind plugins. This file is the living code map. Package name `shelf`. Package manager remains Bun until a freeze change is logged. |
-| 2026-09-17 | Phase 0 signed off. Added Dexie v1 schema, PDF.js, foliate-js, and zip.js readers. Stripped in-memory fake catalog. Pushed structured 7-commit milestone timeline to GitHub with legacy backup.                   |
+| 2026-09-17 | Phase 0 signed off. Added Dexie v1 schema, PDF.js, foliate-js, and zip.js readers. Stripped in-memory fake catalog.                                                                                               |
+| 2026-12-01 | Standardized all user-facing branding on **Shelf** (dropped Suvadi from UI/README/backup filename `shelf-backup.json`).                                                                                           |
+| 2026-12-02 | Implemented Phases 1–4 end to end, added `FileSyncStore` persistence and `public/sw.js` offline app-shell caching, removed `legacy-history`, and rebuilt clean commit timeline on `main`.                         |

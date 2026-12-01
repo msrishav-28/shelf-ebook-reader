@@ -1,8 +1,8 @@
-# Suvadi — Engineering kickoff
+# Shelf — Engineering kickoff
 
-This root file is a pointer so it cannot drift from the pack.
+This root file is a pointer to the historical charter pack.
 
-- Canonical kickoff: `suvadi-dev-pack/suvadi-docs/05_ENGINEERING_KICKOFF.md`
+- Historical kickoff: `suvadi-dev-pack/suvadi-docs/05_ENGINEERING_KICKOFF.md`
 - Living map of the current repository: `AGENTS.md`
 
-Do not add a third copy of the kickoff here.
+Do not add a duplicate copy of the kickoff here.
